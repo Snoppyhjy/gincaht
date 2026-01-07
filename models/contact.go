@@ -24,7 +24,7 @@ func (table *Contact) TableName() string {
 	return "contact"
 }
 
-func SearchFriend(userId uint) []UserBasic {
+func SearchFriend(userId uint) []UserBasic {//找联系人
 	contacts := make([]Contact, 0)
 	objIds := make([]uint64, 0)
 	utils.DB.Where("owner_id = ? and type=1", userId).Find(&contacts)

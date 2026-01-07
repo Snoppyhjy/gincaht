@@ -1,3 +1,4 @@
+//密码的
 /**
 * @Auth:ShenZ
 * @Description:
@@ -8,7 +9,7 @@ package utils
 import (
 	"crypto/md5"
 	"encoding/hex"
-	"fmt"
+	//"fmt"
 	"strings"
 )
 
@@ -33,6 +34,6 @@ func MakePassword(plainpwd, salt string) string {
 //解密
 func ValidPassword(plainpwd, salt string, password string) bool {
 	md := Md5Encode(plainpwd + salt)
-	fmt.Println(md + "				" + password)
+	//fmt.Println(md + "				" + password)
 	return md == password
 }
