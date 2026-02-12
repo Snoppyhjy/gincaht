@@ -6,12 +6,17 @@
 package models
 
 import (
+	"context"
+	"encoding/json"
+	//"errors"
 	"fmt"
 	"ginchat/utils"
 	"time"
 
 	"gorm.io/gorm"
 )
+
+var ctx = context.Background()
 
 type UserBasic struct {
 	gorm.Model
@@ -57,6 +62,16 @@ func FindUserByNameAndPwd(name string, password string) UserBasic {
 
 func FindUserByName(name string) UserBasic {
 	user := UserBasic{}
+	//red := utils.Red
+	val,err :=utils.Red.Get(ctx,"user_"+name).Result()
+	if  err == nil{
+		fmt.Println("在redis里找到了")
+		err= json.Unmarshal([]byte(val),&user)  
+		if err!=nil{
+			fmt.Errorf("反序列化user失败 %w",err)
+		}
+		return user
+	}
 	utils.DB.Where("name = ?", name).First(&user)
 	return user
 }

@@ -6,6 +6,8 @@
 package service
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"ginchat/models"
 	"ginchat/utils"
@@ -17,6 +19,8 @@ import (
 
 	"github.com/asaskevich/govalidator"
 	"github.com/gin-gonic/gin"
+
+	//"github.com/go-redis/redis/v8"
 	"github.com/gorilla/websocket"
 )
 
@@ -25,6 +29,8 @@ import (
 // @Tags 用户模块
 // @Success 200 {string} json{"code","message"}
 // @Router /user/getUserList [get]
+var ctx = context.Background()
+
 func GetUserList(c *gin.Context) {
 	data := make([]*models.UserBasic, 10)
 	data = models.GetUserList()
@@ -104,7 +110,7 @@ func CreateUser(c *gin.Context) {
 // @Router /user/findUserByNameAndPwd [post]
 func FindUserByNameAndPwd(c *gin.Context) {
 	data := models.UserBasic{}
-
+	
 	//name := c.Query("name")
 	//password := c.Query("password")
 	name := c.Request.FormValue("name")
@@ -132,6 +138,17 @@ func FindUserByNameAndPwd(c *gin.Context) {
 	pwd := utils.MakePassword(password, user.Salt)
 	data = models.FindUserByNameAndPwd(name, pwd)
 
+	//red := utils.Red
+	key := "user_" + name
+	userJson,err := json.Marshal(user)
+	if err!=nil{
+		fmt.Errorf("序列化用户数据失败: %w", err)
+	}
+
+	err = utils.Red.Set(ctx,key,userJson,0).Err()
+	if err!=nil{
+		fmt.Println("添加到redis失败")
+	}
 	c.JSON(200, gin.H{
 		"code":    0, //  0成功   -1失败
 		"message": "登录成功",

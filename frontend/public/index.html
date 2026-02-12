@@ -1,0 +1,88 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>GinChat 登录</title>
+  <link rel="stylesheet" href="./asset/plugins/mui/css/mui.css" />
+  <link rel="stylesheet" href="./asset/css/login.css" />
+  <link rel="icon" href="./asset/images/favicon.ico" type="image/x-icon" />
+  <script src="./app-config.js"></script>
+  <script src="./asset/plugins/mui/js/mui.js"></script>
+  <script src="./asset/js/vue.min.js"></script>
+  <script src="./asset/js/util.js"></script>
+  <script>
+    if (window.config && window.__API_BASE__) {
+      window.config.serverUrl = window.__API_BASE__.replace(/\/+$/, '') + '/api';
+    }
+  </script>
+</head>
+<body>
+  <header class="mui-bar mui-bar-nav">
+    <h1 class="mui-title">登录</h1>
+  </header>
+  <div class="mui-content login-page" id="pageapp">
+    <form id="login-form" class="mui-input-group login-from">
+      <div class="mui-input-row">
+        <input v-model="user.name" placeholder="请输入用户名" type="text" class="mui-input-clear mui-input">
+      </div>
+      <div class="mui-input-row">
+        <input v-model="user.password" placeholder="请输入密码" type="password" class="mui-input-clear mui-input">
+      </div>
+    </form>
+    <div class="mui-content-padded">
+      <button @click="login" type="button" class="mui-btn mui-btn-block mui-btn-primary btn-login">登录</button>
+      <div class="link-area"><a id="reg" href="register.html">注册账号</a> <span class="spliter">|</span> <a id="forgetPassword">忘记密码</a>
+      </div>
+    </div>
+
+    <div class="mui-content-padded">
+      <div class="mui-input-row">
+        <input v-model="apiBase" placeholder="后端API地址，如 http://localhost:8080" type="text" class="mui-input-clear mui-input">
+      </div>
+      <button @click="saveApiBase" type="button" class="mui-btn mui-btn-block">保存API地址</button>
+    </div>
+  </div>
+</body>
+</html>
+<script>
+  var app = new Vue({
+    el: "#pageapp",
+    data: function () {
+      return {
+        user: {
+          name: "",
+          password: ""
+        },
+        apiBase: (window.__getApiBase && window.__getApiBase()) || window.location.origin
+      }
+    },
+    methods: {
+      saveApiBase: function () {
+        if (window.__setApiBase) {
+          window.__setApiBase(this.apiBase);
+          mui.toast("API地址已保存");
+        }
+      },
+      login: function () {
+        this.saveApiBase();
+        util.post("/user/findUserByNameAndPwd", this.user).then(function (res) {
+          if (res.code !== 0) {
+            mui.toast(res.message || "登录失败");
+            return;
+          }
+          sessionStorage.setItem("userinfo", JSON.stringify(res.data || {}));
+          if (res.data && res.data.ID) {
+            sessionStorage.setItem("userid", res.data.ID);
+          }
+          mui.toast("登录成功, 即将跳转");
+          var url = "chat.html?userId=" + (res.data ? res.data.ID : "") + "&token=" + (res.data ? res.data.Identity : "");
+          location.href = url;
+        }).catch(function () {
+          mui.toast("网络错误，请稍后重试");
+        });
+      }
+    }
+  });
+</script>
+

@@ -8,6 +8,7 @@ package router
 import (
 	"ginchat/docs"
 	"ginchat/service"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 	swaggerfiles "github.com/swaggo/files"
@@ -17,46 +18,56 @@ import (
 func Router() *gin.Engine {
 
 	r := gin.Default()
+	// CORS for frontend-backend separation
+	r.Use(func(c *gin.Context) {
+		origin := c.GetHeader("Origin")
+		if origin == "" {
+			origin = "*"
+		}
+		c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
+		c.Writer.Header().Set("Vary", "Origin")
+		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Authorization, Accept, X-Requested-With")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		if c.Request.Method == http.MethodOptions {
+			c.AbortWithStatus(http.StatusNoContent)
+			return
+		}
+		c.Next()
+	})
+	// 静态资源（用于上传文件访问）
+	r.Static("/asset", "./asset")
 	//swagger
 	docs.SwaggerInfo.BasePath = ""
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerfiles.Handler))
 
-	//静态资源
-	r.Static("/asset", "asset/")
-	r.StaticFile("/favicon.ico", "asset/images/favicon.ico")
-	//	r.StaticFS()
-	r.LoadHTMLGlob("views/**/*")
-
-	//首页
-	r.GET("/", service.GetIndex)
-	r.GET("/index", service.GetIndex)
-	r.GET("/toRegister", service.ToRegister)
-	r.GET("/toChat", service.ToChat)
-	r.GET("/chat", service.Chat)
-	r.POST("/searchFriends", service.SearchFriends)
-
-	//用户模块
-	r.POST("/user/getUserList", service.GetUserList)
-	r.POST("/user/createUser", service.CreateUser)
-	r.POST("/user/deleteUser", service.DeleteUser)
-	r.POST("/user/updateUser", service.UpdateUser)
-	r.POST("/user/findUserByNameAndPwd", service.FindUserByNameAndPwd)
-	r.POST("/user/find", service.FindByID)
-	//发送消息
-	r.GET("/user/sendMsg", service.SendMsg)
-	//发送消息
-	r.GET("/user/sendUserMsg", service.SendUserMsg)
-	//添加好友
-	r.POST("/contact/addfriend", service.AddFriend)
-	//上传文件
-	r.POST("/attach/upload", service.Upload)
-	//创建群
-	r.POST("/contact/createCommunity", service.CreateCommunity)
-	//群列表
-	r.POST("/contact/loadcommunity", service.LoadCommunity)
-	r.POST("/contact/joinGroup", service.JoinGroups)
-	//心跳续命 不合适  因为Node  所以前端发过来的消息再receProc里面处理
-	// r.POST("/user/heartbeat", service.Heartbeat)
-	r.POST("/user/redisMsg", service.RedisMsg)
+	//API分组
+	api := r.Group("/api")
+	{
+		//用户模块
+		api.POST("/user/getUserList", service.GetUserList)
+		api.POST("/user/createUser", service.CreateUser)
+		api.POST("/user/deleteUser", service.DeleteUser)
+		api.POST("/user/updateUser", service.UpdateUser)
+		api.POST("/user/findUserByNameAndPwd", service.FindUserByNameAndPwd)
+		api.POST("/user/searchFriends", service.SearchFriends)
+		api.POST("/user/find", service.FindByID)
+		//发送消息
+		api.GET("/user/sendMsg", service.SendMsg)
+		//发送消息
+		api.GET("/user/sendUserMsg", service.SendUserMsg)
+		//添加好友
+		api.POST("/contact/addfriend", service.AddFriend)
+		//上传文件
+		api.POST("/attach/upload", service.Upload)
+		//创建群
+		api.POST("/contact/createCommunity", service.CreateCommunity)
+		//群列表
+		api.POST("/contact/loadcommunity", service.LoadCommunity)
+		api.POST("/contact/joinGroup", service.JoinGroups)
+		//心跳续命 不合适  因为Node  所以前端发过来的消息再receProc里面处理
+		// r.POST("/user/heartbeat", service.Heartbeat)
+		api.POST("/user/redisMsg", service.RedisMsg)
+	}
 	return r
 }

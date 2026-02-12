@@ -35,7 +35,7 @@ type Message struct {
 }
 
 func (table *Message) TableName() string {
-	return "message"
+	return "message" 
 }
 
 // const (
@@ -107,6 +107,9 @@ func Chat(writer http.ResponseWriter, request *http.Request) {
 
 func sendProc(node *Node) {
 	for {
+		if (len(node.DataQueue) == 0){
+			time.Sleep(1 * time.Second)
+		}
 		select {
 		case data := <-node.DataQueue:
 			fmt.Println("[ws]sendProc >>>> msg :", string(data))
@@ -294,6 +297,8 @@ func sendMsg(userId int64, msg []byte) {
 	if e != nil {
 		fmt.Println(e)
 	}
+    
+
 	fmt.Println(ress)
 }
 
